@@ -1,0 +1,15 @@
+# Compiled files
+*.o
+*.out
+*.cgi
+
+# Database credentials
+cgi-bin/db_config.h
+
+# Logs
+logs/*
+!logs/.gitkeep
+
+# Editor files
+.vscode/
+.DS_Store
