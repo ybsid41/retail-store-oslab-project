@@ -94,3 +94,144 @@ footer {
     margin-bottom: 20px;
     color: #666;
 }
+
+
+/* Admin page */
+
+.admin-container {
+    max-width: 550px;
+    margin: 60px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+}
+
+.admin-container h2 {
+    margin-bottom: 8px;
+}
+
+.admin-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.admin-container label {
+    font-weight: 600;
+}
+
+.admin-container input {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+.admin-container button {
+    padding: 13px;
+    background: #16a36a;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.admin-container button:hover {
+    background: #128454;
+}
+
+.admin-container button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#form-status {
+    margin-top: 15px;
+    font-weight: 600;
+}
+
+
+/* Inventory management */
+
+.inventory-section {
+    margin-top: 45px;
+}
+
+.inventory-section h2 {
+    margin-bottom: 20px;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    margin-top: 15px;
+}
+
+.inventory-table th,
+.inventory-table td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+.inventory-table th {
+    background: #f2f5f4;
+}
+
+.inventory-table button {
+    padding: 7px 12px;
+    margin: 3px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    color: white;
+}
+
+.edit-button {
+    background: #2878c7;
+}
+
+.delete-button {
+    background: #dc3545;
+}
+
+.form-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+#cancel-button {
+    background: #777;
+}
+
+#cancel-button[hidden] {
+    display: none;
+}
+
+.cart-item {
+    padding: 15px;
+    margin: 12px 0;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+#cart-total {
+    margin-top: 25px;
+    color: #172554;
+}
+
+.store-link {
+    display: block;
+    width: fit-content;
+    margin-top: 12px;
+}

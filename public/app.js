@@ -7,21 +7,12 @@ async function loadProducts() {
         const response = await fetch("/cgi-bin/products.cgi");
 
         if (!response.ok) {
-            throw new Error("Server returned an error.");
+            throw new Error("Could not load products.");
         }
 
         const data = await response.json();
 
-        if (data.error) {
-            throw new Error(data.error);
-        }
-
-        productGrid.innerHTML = "";
-
-        if (data.products.length === 0) {
-            statusMessage.textContent = "No products available.";
-            return;
-        }
+        productGrid.replaceChildren();
 
         data.products.forEach(product => {
             const card = document.createElement("div");
@@ -31,22 +22,67 @@ async function loadProducts() {
             name.textContent = product.name;
 
             const price = document.createElement("p");
-            price.className = "price";
-            price.textContent = `₹${Number(product.price).toFixed(2)}`;
+            price.textContent = `Price: ₹${product.price}`;
 
             const stock = document.createElement("p");
-            stock.className = "stock";
-            stock.textContent = `Available stock: ${product.stock}`;
+            stock.textContent = `Available: ${product.stock}`;
 
-            card.append(name, price, stock);
+            const button = document.createElement("button");
+            button.textContent = "Add to Cart";
+            button.disabled = Number(product.stock) <= 0;
+
+            button.addEventListener("click", () => {
+                addToCart(product.id, button);
+            });
+
+            card.append(name, price, stock, button);
             productGrid.appendChild(card);
         });
 
         statusMessage.textContent = "";
 
     } catch (error) {
-        statusMessage.textContent = "Unable to load products.";
-        console.error("Product loading error:", error);
+        statusMessage.textContent = error.message;
+        console.error(error);
+    }
+}
+
+async function addToCart(id, button) {
+    button.disabled = true;
+    button.textContent = "Adding...";
+
+    try {
+        const body = new URLSearchParams({
+            product_id: id,
+            quantity: 1
+        });
+
+        const response = await fetch("/cgi-bin/add_to_cart.cgi", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: body.toString()
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Could not add product.");
+        }
+
+        button.textContent = "Added!";
+        statusMessage.textContent = data.message;
+
+        setTimeout(() => {
+            button.textContent = "Add to Cart";
+            button.disabled = false;
+        }, 1000);
+
+    } catch (error) {
+        statusMessage.textContent = error.message;
+        button.textContent = "Add to Cart";
+        button.disabled = false;
     }
 }
 

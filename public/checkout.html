@@ -1,0 +1,35 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout | RetailStore</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Checkout</h1>
+        <a href="cart.html">Back to Cart</a>
+    </header>
+
+    <main class="admin-container">
+        <h2>Order Summary</h2>
+
+        <p id="checkout-status">Loading order summary...</p>
+        <div id="checkout-items"></div>
+
+        <h2 id="checkout-total"></h2>
+
+        <button id="place-order-button" disabled>
+            Place Order
+        </button>
+
+        <p id="payment-note">
+            Payment mode: Simulated payment (No real transaction)
+        </p>
+    </main>
+
+    <script src="checkout.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart | RetailStore</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Your Shopping Cart</h1>
+        <a href="index.html">Continue Shopping</a>
+    </header>
+
+    <main class="admin-container">
+        <h2>Cart Items</h2>
+
+        <p id="cart-status">Loading cart...</p>
+
+        <div id="cart-items"></div>
+
+        <h2 id="cart-total">Total: ₹0.00</h2>
+
+        <button onclick="location.href='checkout.html'">
+            Proceed to Checkout
+        </button>
+    </main>
+
+    <script src="cart.js"></script>
+</body>
+</html>

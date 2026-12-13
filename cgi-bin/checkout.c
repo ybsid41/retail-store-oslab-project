@@ -1,0 +1,165 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <mysql/mysql.h>
+#include "db_config.h"
+#include <string.h>
+
+int main(void) {
+    printf("Content-Type: application/json\r\n\r\n");
+
+    const char *method = getenv("REQUEST_METHOD");
+
+    if (!method || strcmp(method, "POST") != 0) {
+        printf("{\"success\":false,\"error\":\"POST required\"}");
+        return 0;
+    }
+
+    MYSQL *conn = mysql_init(NULL);
+
+    if (!conn || !mysql_real_connect(conn, DB_HOST, DB_USER,
+                                     DB_PASS, DB_NAME, 0, NULL, 0)) {
+        printf("{\"success\":false,\"error\":\"Database connection failed\"}");
+        if (conn) mysql_close(conn);
+        return 0;
+    }
+
+    if (mysql_query(conn, "START TRANSACTION")) {
+        printf("{\"success\":false,\"error\":\"Transaction failed\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    // Lock cart products and verify available stock.
+    const char *cart_query =
+        "SELECT p.id, p.name, p.price, c.quantity, p.stock "
+        "FROM cart_items c "
+        "JOIN products p ON c.product_id = p.id "
+        "FOR UPDATE";
+
+    if (mysql_query(conn, cart_query)) {
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Could not read cart\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    MYSQL_RES *result = mysql_store_result(conn);
+    MYSQL_ROW row;
+
+    if (!result || mysql_num_rows(result) == 0) {
+        if (result) mysql_free_result(result);
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Cart is empty\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    double total = 0.0;
+    int valid = 1;
+
+    while ((row = mysql_fetch_row(result))) {
+        int quantity = atoi(row[3]);
+        int stock = atoi(row[4]);
+
+        if (quantity <= 0 || quantity > stock) {
+            valid = 0;
+            break;
+        }
+
+        total += atof(row[2]) * quantity;
+    }
+
+    mysql_free_result(result);
+
+    if (!valid) {
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Insufficient stock\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    // Create the order.
+    char query[256];
+
+    snprintf(query, sizeof(query),
+             "INSERT INTO orders (total_amount, status) "
+             "VALUES (%.2f, 'PLACED')", total);
+
+    if (mysql_query(conn, query)) {
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Order creation failed\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    long long order_id = mysql_insert_id(conn);
+
+    // Store each purchased item and reduce inventory.
+    const char *item_query =
+        "INSERT INTO order_items "
+        "(order_id, product_id, product_name, price, quantity) "
+        "SELECT ?, p.id, p.name, p.price, c.quantity "
+        "FROM cart_items c "
+        "JOIN products p ON c.product_id = p.id";
+
+    MYSQL_STMT *stmt = mysql_stmt_init(conn);
+
+    if (!stmt || mysql_stmt_prepare(stmt, item_query,
+                                    strlen(item_query)) != 0) {
+        if (stmt) mysql_stmt_close(stmt);
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Could not save order items\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    MYSQL_BIND bind = {0};
+    bind.buffer_type = MYSQL_TYPE_LONGLONG;
+    bind.buffer = &order_id;
+
+    mysql_stmt_bind_param(stmt, &bind);
+
+    if (mysql_stmt_execute(stmt)) {
+        mysql_stmt_close(stmt);
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Could not save order items\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    mysql_stmt_close(stmt);
+
+    const char *update_query =
+        "UPDATE products p "
+        "JOIN cart_items c ON p.id = c.product_id "
+        "SET p.stock = p.stock - c.quantity";
+
+    if (mysql_query(conn, update_query)) {
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Inventory update failed\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    if (mysql_query(conn, "DELETE FROM cart_items")) {
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Could not clear cart\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    if (mysql_query(conn, "COMMIT")) {
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Checkout commit failed\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    printf("{\"success\":true,\"order_id\":%lld,"
+           "\"total\":%.2f,\"message\":\"Order placed successfully\"}",
+           order_id, total);
+
+    mysql_close(conn);
+    return 0;
+}
