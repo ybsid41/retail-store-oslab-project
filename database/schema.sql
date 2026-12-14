@@ -1,6 +1,12 @@
 
 USE retail_store;
 
+CREATE TABLE IF NOT EXISTS products (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    stock INT NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS cart_items (
     product_id INT PRIMARY KEY,
     quantity INT NOT NULL DEFAULT 1,
