@@ -100,7 +100,20 @@ void *process_orders(void *arg)
 {
     int thread_id = *(int *)arg;
 
+    if (mysql_thread_init() != 0)
+    {
+        fprintf(stderr, "Thread %d: MySQL thread initialization failed.\n",
+                thread_id);
+        return NULL;
+    }
+
     MYSQL *conn = connect_db();
+
+    if (conn == NULL)
+    {
+        mysql_thread_end();
+        return NULL;
+    }
 
     if (conn == NULL)
         return NULL;
@@ -153,6 +166,7 @@ void *process_orders(void *arg)
     }
 
     mysql_close(conn);
+    mysql_thread_end();
 
     printf("Thread %d exiting.\n", thread_id);
 
@@ -161,6 +175,11 @@ void *process_orders(void *arg)
 
 int main(void)
 {
+    if (mysql_library_init(0, NULL, NULL) != 0)
+    {
+        fprintf(stderr, "MySQL library initialization failed.\n");
+        return 1;
+    }
     struct sigaction action;
 
     action.sa_handler = handle_signal;
@@ -195,6 +214,7 @@ int main(void)
                 pthread_join(threads[j], NULL);
 
             pthread_mutex_destroy(&mutex);
+            mysql_library_end();
             return 1;
         }
     }
@@ -206,6 +226,6 @@ int main(void)
     printf("Orders completed in this run: %d\n", completed_orders);
 
     pthread_mutex_destroy(&mutex);
-
+    mysql_library_end();
     return 0;
 }

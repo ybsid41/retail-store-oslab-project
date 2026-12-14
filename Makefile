@@ -6,7 +6,7 @@ MYSQL_CFLAGS = $(shell $(MYSQL_CONFIG) --cflags)
 MYSQL_LIBS = $(shell $(MYSQL_CONFIG) --libs)
 
 # CGI applications
-CGI_PROGRAMS = products cart orders add_to_cart checkout \
+CGI_PROGRAMS = products cart orders add_to_cart clear_cart checkout \
                add_product update_product delete_product
 
 CGI_BINARIES = $(addprefix cgi-bin/,$(addsuffix .cgi,$(CGI_PROGRAMS)))

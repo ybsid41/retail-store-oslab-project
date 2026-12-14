@@ -3,7 +3,44 @@
 #include <stdlib.h>
 #include <mysql/mysql.h>
 #include "db_config.h"
+#include <errno.h>
+#include <math.h>
 
+void print_json_string(const char *str)
+{
+    putchar('"');
+
+    while (*str)
+    {
+        unsigned char c = (unsigned char)*str++;
+
+        switch (c)
+        {
+            case '"':
+                printf("\\\"");
+                break;
+            case '\\':
+                printf("\\\\");
+                break;
+            case '\n':
+                printf("\\n");
+                break;
+            case '\r':
+                printf("\\r");
+                break;
+            case '\t':
+                printf("\\t");
+                break;
+            default:
+                if (c < 32)
+                    printf("\\u%04x", c);
+                else
+                    putchar(c);
+        }
+    }
+
+    putchar('"');
+}
 int main(void) {
     printf("Content-Type: application/json\r\n\r\n");
 
@@ -46,13 +83,27 @@ int main(void) {
         if (!first) printf(",");
         first = 0;
 
-        double subtotal = atof(row[4]);
+        char *endptr;
+        errno = 0;
+
+        double subtotal = strtod(row[4], &endptr);
+
+        if (errno != 0 || endptr == row[4] ||
+            *endptr != '\0' || !isfinite(subtotal) ||
+            subtotal < 0 || !isfinite(total + subtotal))
+        {
+            mysql_free_result(result);
+            mysql_close(conn);
+            return 1;
+        }
+
         total += subtotal;
 
-        printf("{\"id\":%s,\"name\":\"%s\","
-               "\"price\":%s,\"quantity\":%s,"
-               "\"subtotal\":%.2f}",
-               row[0], row[1], row[2], row[3], subtotal);
+        printf("{\"id\":%s,\"name\":", row[0]);
+        print_json_string(row[1]);
+        printf(",\"price\":%s,\"quantity\":%s,"
+            "\"subtotal\":%.2f}",
+            row[2], row[3], subtotal);
     }
 
     printf("],\"total\":%.2f}", total);

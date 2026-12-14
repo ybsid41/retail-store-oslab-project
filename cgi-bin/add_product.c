@@ -7,9 +7,11 @@
 #include <mysql/mysql.h>
 #include "db_config.h"
 #include "logger.h"
+#include <math.h>
+#include <ctype.h>
 
 /* Decode URL-encoded form data. */
-void url_decode(char *str)
+int url_decode(char *str)
 {
     char *src = str;
     char *dst = str;
@@ -21,10 +23,21 @@ void url_decode(char *str)
             *dst++ = ' ';
             src++;
         }
-        else if (*src == '%' && src[1] && src[2])
+        else if (*src == '%')
         {
+            if (!src[1] || !src[2] ||
+                !isxdigit((unsigned char)src[1]) ||
+                !isxdigit((unsigned char)src[2]))
+                return 0;
+
             char hex[3] = {src[1], src[2], '\0'};
-            *dst++ = (char)strtol(hex, NULL, 16);
+            char *endptr;
+            long value = strtol(hex, &endptr, 16);
+
+            if (*endptr != '\0' || value == 0)
+                return 0;
+
+            *dst++ = (char)value;
             src += 3;
         }
         else
@@ -34,6 +47,7 @@ void url_decode(char *str)
     }
 
     *dst = '\0';
+    return 1;
 }
 
 void error_response(const char *message)
@@ -53,7 +67,17 @@ int main(void)
         return 1;
     }
 
-    long content_length = strtol(length_str, NULL, 10);
+    char *length_end;
+    errno = 0;
+
+    long content_length = strtol(length_str, &length_end, 10);
+
+    if (errno != 0 || *length_end != '\0' ||
+        content_length <= 0 || content_length > 4096)
+    {
+        error_response("Invalid request size.");
+        return 1;
+    }
 
     if (content_length <= 0 || content_length > 4096)
     {
@@ -96,8 +120,12 @@ int main(void)
             char *key = pair;
             char *value = equals + 1;
 
-            url_decode(key);
-            url_decode(value);
+            if (!url_decode(key) || !url_decode(value))
+            {
+                free(body);
+                error_response("Invalid URL encoding.");
+                return 1;
+            }
 
             if (strcmp(key, "name") == 0)
                 snprintf(name, sizeof(name), "%s", value);
@@ -123,7 +151,7 @@ int main(void)
     errno = 0;
     double price = strtod(price_str, &endptr);
 
-    if (errno != 0 || *endptr != '\0' || price <= 0)
+    if (errno != 0 || *endptr != '\0' || !isfinite(price) || price <= 0)
     {
         free(body);
         error_response("Enter a valid positive price.");

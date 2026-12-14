@@ -5,6 +5,8 @@
 #include "db_config.h"
 #include <string.h>
 #include "logger.h"
+#include <errno.h>
+#include <math.h>
 
 int main(void) {
     printf("Content-Type: application/json\r\n\r\n");
@@ -48,8 +50,15 @@ int main(void) {
     MYSQL_RES *result = mysql_store_result(conn);
     MYSQL_ROW row;
 
-    if (!result || mysql_num_rows(result) == 0) {
-        if (result) mysql_free_result(result);
+    if (result == NULL) {
+        mysql_query(conn, "ROLLBACK");
+        printf("{\"success\":false,\"error\":\"Could not retrieve cart data\"}");
+        mysql_close(conn);
+        return 0;
+    }
+
+    if (mysql_num_rows(result) == 0) {
+        mysql_free_result(result);
         mysql_query(conn, "ROLLBACK");
         printf("{\"success\":false,\"error\":\"Cart is empty\"}");
         mysql_close(conn);
@@ -60,15 +69,48 @@ int main(void) {
     int valid = 1;
 
     while ((row = mysql_fetch_row(result))) {
-        int quantity = atoi(row[3]);
-        int stock = atoi(row[4]);
+        char *end_quantity;
+        char *end_stock;
+        char *end_price;
 
-        if (quantity <= 0 || quantity > stock) {
+        errno = 0;
+        long quantity = strtol(row[3], &end_quantity, 10);
+        if (errno != 0 || end_quantity == row[3] ||
+            *end_quantity != '\0') {
             valid = 0;
             break;
         }
 
-        total += atof(row[2]) * quantity;
+        errno = 0;
+        long stock = strtol(row[4], &end_stock, 10);
+        if (errno != 0 || end_stock == row[4] ||
+            *end_stock != '\0') {
+            valid = 0;
+            break;
+        }
+
+        errno = 0;
+        double price = strtod(row[2], &end_price);
+        if (errno != 0 || end_price == row[2] ||
+            *end_price != '\0' || !isfinite(price)) {
+            valid = 0;
+            break;
+        }
+
+        if (quantity <= 0 || stock < 0 ||
+            quantity > stock || price <= 0) {
+            valid = 0;
+            break;
+        }
+
+        double item_total = price * quantity;
+
+        if (!isfinite(item_total) || !isfinite(total + item_total)) {
+            valid = 0;
+            break;
+        }
+
+        total += item_total;
     }
 
     mysql_free_result(result);
@@ -119,9 +161,7 @@ int main(void) {
     bind.buffer_type = MYSQL_TYPE_LONGLONG;
     bind.buffer = &order_id;
 
-    mysql_stmt_bind_param(stmt, &bind);
-
-    if (mysql_stmt_execute(stmt)) {
+    if (mysql_stmt_bind_param(stmt, &bind) != 0 || mysql_stmt_execute(stmt) != 0){
         mysql_stmt_close(stmt);
         mysql_query(conn, "ROLLBACK");
         printf("{\"success\":false,\"error\":\"Could not save order items\"}");

@@ -47,4 +47,35 @@ async function loadCart() {
     }
 }
 
+
+async function clearCart() {
+    if (!confirm("Are you sure you want to remove all items from your cart?")) {
+        return;
+    }
+
+    const button = document.getElementById("clear-cart-btn");
+    button.disabled = true;
+
+    try {
+        const response = await fetch("/cgi-bin/clear_cart.cgi", {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Could not clear cart.");
+        }
+
+        cartStatus.textContent = "Cart cleared successfully.";
+
+        await loadCart();
+
+    } catch (error) {
+        cartStatus.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
 loadCart();

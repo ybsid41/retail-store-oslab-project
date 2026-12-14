@@ -41,10 +41,24 @@ int main(void) {
     char *token = strtok(body, "&");
 
     while (token != NULL) {
-        if (strncmp(token, "product_id=", 11) == 0)
-            product_id = atoi(token + 11);
-        else if (strncmp(token, "quantity=", 9) == 0)
-            quantity = atoi(token + 9);
+        char *endptr;
+
+        if (strncmp(token, "product_id=", 11) == 0) {
+            long value = strtol(token + 11, &endptr, 10);
+            if (*endptr != '\0' || endptr == token + 11 ||
+                value <= 0 || value > 2147483647)
+                product_id = 0;
+            else
+                product_id = (int)value;
+        }
+        else if (strncmp(token, "quantity=", 9) == 0) {
+            long value = strtol(token + 9, &endptr, 10);
+            if (*endptr != '\0' || endptr == token + 9 ||
+                value <= 0 || value > 100)
+                quantity = 0;
+            else
+                quantity = (int)value;
+        }
 
         token = strtok(NULL, "&");
     }
@@ -88,9 +102,7 @@ int main(void) {
     bind[2].buffer_type = MYSQL_TYPE_LONG;
     bind[2].buffer = &quantity;
 
-    mysql_stmt_bind_param(stmt, bind);
-
-    if (mysql_stmt_execute(stmt) != 0) {
+    if (mysql_stmt_bind_param(stmt, bind) != 0 || mysql_stmt_execute(stmt) != 0) {
         printf("{\"success\":false,\"error\":\"Could not add product\"}");
     } else if (mysql_stmt_affected_rows(stmt) == 0) {
         printf("{\"success\":false,\"error\":\"Product not found or insufficient stock\"}");

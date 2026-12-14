@@ -8,8 +8,9 @@
 #include <mysql/mysql.h>
 #include "db_config.h"
 #include "logger.h"
+#include <ctype.h>
 
-void url_decode(char *str)
+int url_decode(char *str)
 {
     char *src = str;
     char *dst = str;
@@ -21,14 +22,19 @@ void url_decode(char *str)
             *dst++ = ' ';
             src++;
         }
-        else if (*src == '%' && src[1] && src[2])
+        else if (*src == '%')
         {
-            char hex[3] = {src[1], src[2], '\0'};
-            char *end;
-            long value = strtol(hex, &end, 16);
+            if (!src[1] || !src[2] ||
+                !isxdigit((unsigned char)src[1]) ||
+                !isxdigit((unsigned char)src[2]))
+                return 0;
 
-            if (*end != '\0')
-                return;
+            char hex[3] = {src[1], src[2], '\0'};
+            char *endptr;
+            long value = strtol(hex, &endptr, 16);
+
+            if (*endptr != '\0' || value == 0)
+                return 0;
 
             *dst++ = (char)value;
             src += 3;
@@ -40,6 +46,7 @@ void url_decode(char *str)
     }
 
     *dst = '\0';
+    return 1;
 }
 
 void error_response(const char *message)
@@ -116,8 +123,12 @@ int main(void)
             char *key = pair;
             char *value = equals + 1;
 
-            url_decode(key);
-            url_decode(value);
+            if (!url_decode(key) || !url_decode(value))
+            {
+                free(body);
+                error_response("Invalid URL encoding.");
+                return 1;
+            }
 
             if (strcmp(key, "id") == 0)
                 snprintf(id_str, sizeof(id_str), "%s", value);

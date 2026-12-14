@@ -4,6 +4,7 @@
 #include <string.h>
 #include <mysql/mysql.h>
 #include "db_config.h"
+#include <errno.h>
 
 /* Print a string safely as a JSON string. */
 void print_json_string(const char *str) {
@@ -72,7 +73,17 @@ int main(void) {
     printf("{\"success\":true,\"orders\":[");
 
     while ((row = mysql_fetch_row(result))) {
-        long long current_id = atoll(row[0]);
+        char *endptr;
+        errno = 0;
+
+        long long current_id = strtoll(row[0], &endptr, 10);
+
+        if (errno != 0 || endptr == row[0] ||
+            *endptr != '\0' || current_id <= 0) {
+            mysql_free_result(result);
+            mysql_close(conn);
+            return 1;
+        }
 
         if (current_id != previous_id) {
             if (!first_order) {
