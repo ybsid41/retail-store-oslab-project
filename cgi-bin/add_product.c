@@ -6,6 +6,7 @@
 #include <limits.h>
 #include <mysql/mysql.h>
 #include "db_config.h"
+#include "logger.h"
 
 /* Decode URL-encoded form data. */
 void url_decode(char *str)
@@ -204,6 +205,8 @@ int main(void)
         return 1;
     }
 
+    log_event("Product added successfully");
+    
     printf("{\"success\":true,\"message\":\"Product added successfully.\"}");
 
     mysql_stmt_close(stmt);

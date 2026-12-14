@@ -13,3 +13,15 @@ logs/*
 # Editor files
 .vscode/
 .DS_Store
+
+# Compiled OS demonstration executables
+order_worker
+thread_worker
+mutex_demo
+signal_demo
+thread_order_worker
+test_logger
+test_concurrent
+
+# Backup source files (optional)
+*_backup.c

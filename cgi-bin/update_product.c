@@ -7,6 +7,7 @@
 #include <math.h>
 #include <mysql/mysql.h>
 #include "db_config.h"
+#include "logger.h"
 
 void url_decode(char *str)
 {
@@ -240,7 +241,7 @@ int main(void)
         mysql_close(conn);
         return 1;
     }
-
+    log_event("Product updated successfully");
     printf("{\"success\":true,\"message\":\"Product update processed successfully.\"}");
 
     mysql_stmt_close(stmt);

@@ -4,6 +4,7 @@
 #include <mysql/mysql.h>
 #include "db_config.h"
 #include <string.h>
+#include "logger.h"
 
 int main(void) {
     printf("Content-Type: application/json\r\n\r\n");
@@ -155,7 +156,7 @@ int main(void) {
         mysql_close(conn);
         return 0;
     }
-
+    log_event("Order placed successfully");
     printf("{\"success\":true,\"order_id\":%lld,"
            "\"total\":%.2f,\"message\":\"Order placed successfully\"}",
            order_id, total);

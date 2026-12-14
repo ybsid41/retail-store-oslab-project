@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <mysql/mysql.h>
 #include "db_config.h"
+#include "logger.h"
 
 void error_response(const char *message)
 {
@@ -162,6 +163,7 @@ int main(void)
     }
     else
     {
+        log_event("Product deleted successfully");
         printf("{\"success\":true,\"message\":\"Product deleted successfully.\"}");
     }
 
